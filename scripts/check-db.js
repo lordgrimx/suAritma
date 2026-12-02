@@ -6,7 +6,7 @@ const prisma = new PrismaClient()
 async function checkDatabase() {
   try {
     console.log('🔍 Checking database connection...')
-    console.log('DATABASE_URL:', process.env.DATABASE_URL?.substring(0, 50) + '...')
+    console.log('DATABASE_URL:', process.env.DATABASE_URL ? 'set' : 'missing')
     
     const [hero, brands, services, products, about, reviews, contact] = await Promise.all([
       prisma.heroSection.findFirst(),

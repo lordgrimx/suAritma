@@ -25,8 +25,7 @@ async function getData() {
       productsCount: products.length,
       about: !!about,
       reviewsCount: reviews.length,
-      contact: !!contact,
-      databaseUrl: process.env.DATABASE_URL?.substring(0, 20) + '...'
+      contact: !!contact
     })
 
     return { hero, brands, services, products, about, reviews, contact }

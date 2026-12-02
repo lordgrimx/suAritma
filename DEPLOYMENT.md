@@ -29,7 +29,7 @@ wget -qO- https://raw.githubusercontent.com/kullanici-adiniz/mizraksu-web/main/s
 ### 1. VDS'e Bağlanma
 
 ```bash
-ssh root@your-server-ip
+ssh deploy@your-server-ip
 ```
 
 ### 2. Setup Script'ini İndirme ve Çalıştırma
@@ -53,14 +53,14 @@ Kurulum tamamlandıktan sonra aşağıdaki adımları takip edin:
 
 ```bash
 # Proje dizinine git
-cd /var/www/mizraksu
+cd /home/deploy/apps/mizraksu
 
 # Proje dosyalarınızı buraya kopyalayın
 # Seçenek 1: Git ile
 git clone https://github.com/kullanici-adiniz/mizraksu-web.git .
 
 # Seçenek 2: SCP ile
-# scp -r /local/path/to/project/* root@your-server-ip:/var/www/mizraksu/
+# scp -r /local/path/to/project/* deploy@your-server-ip:/home/deploy/apps/mizraksu/
 
 # Seçenek 3: FileZilla/SFTP ile dosyaları manuel yükleyin
 ```
@@ -68,16 +68,12 @@ git clone https://github.com/kullanici-adiniz/mizraksu-web.git .
 #### 3.2. Bağımlılıkları Yükleme ve Build
 
 ```bash
-cd /var/www/mizraksu
+cd /home/deploy/apps/mizraksu
 
 # Bağımlılıkları yükle
-yarn install
-# veya
-npm install
+npm ci
 
 # Proje build et
-yarn build
-# veya
 npm run build
 ```
 
@@ -98,7 +94,7 @@ npx prisma db seed
 
 ```bash
 # PM2 konfigürasyonu ile başlat
-pm2 start ecosystem.config.js
+pm2 start ecosystem.config.cjs
 
 # PM2'yi sistem açılışında otomatik başlat
 pm2 save
@@ -131,17 +127,18 @@ sudo certbot --nginx -d your-domain.com -d www.your-domain.com
 ### Environment Variables (.env)
 
 ```bash
-# /var/www/mizraksu/.env dosyasını düzenleyin
+# /home/deploy/apps/mizraksu/.env dosyasını düzenleyin
 nano .env
 ```
 
 Önemli ayarlar:
 
 ```env
-DATABASE_URL="postgresql://mizraksu:mizraksu123@localhost:5432/mizraksu"
+DATABASE_URL="postgresql://mizraksu:GUCLU_RASTGELE_SIFRE@localhost:5432/mizraksu"
 NEXTAUTH_SECRET="buraya-guvenli-bir-secret-yazin"
 NEXTAUTH_URL="https://your-domain.com"
-ADMIN_EMAILS="admin@your-domain.com,yönetici@your-domain.com"
+ADMIN_USERNAME="admin"
+ADMIN_PASSWORD="buraya-guclu-bir-sifre-yazin"
 ```
 
 ### Nginx Konfigürasyonu
@@ -154,7 +151,7 @@ server {
     server_name your-domain.com www.your-domain.com;
 
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';
@@ -169,26 +166,18 @@ server {
 
 ### PM2 Konfigürasyonu
 
-Dosya: `/var/www/mizraksu/ecosystem.config.js`
+Dosya: `ecosystem.config.cjs` (repoda hazır gelir)
 
 ```javascript
 module.exports = {
   apps: [{
     name: 'mizraksu-web',
-    script: 'yarn',
-    args: 'start',
-    cwd: '/var/www/mizraksu',
-    instances: 'max',
-    exec_mode: 'cluster',
-    env: {
-      NODE_ENV: 'production',
-      PORT: 3000
-    },
-    error_file: '/var/log/pm2/mizraksu-error.log',
-    out_file: '/var/log/pm2/mizraksu-out.log',
-    log_file: '/var/log/pm2/mizraksu-combined.log',
-    time: true
-  }]
+    cwd: '/home/deploy/apps/mizraksu',
+    script: 'node_modules/next/dist/bin/next',
+    args: 'start -H 127.0.0.1 -p 3000',
+    env: { NODE_ENV: 'production' },
+    max_memory_restart: '700M',
+  }],
 };
 ```
 
@@ -330,13 +319,12 @@ sudo nano /etc/ssh/sshd_config
 sudo apt update && sudo apt upgrade -y
 
 # Node.js modüllerini güncelle
-cd /var/www/mizraksu
-npm update
-# veya
-yarn upgrade
+cd /home/deploy/apps/mizraksu
+git pull
+npm ci
 
 # Yeniden build et ve PM2'yi restart et
-yarn build
+npm run build
 pm2 restart mizraksu-web
 ```
 
@@ -378,7 +366,7 @@ cat .env | grep DATABASE_URL
 sudo tail -f /var/log/nginx/error.log
 
 # Node.js uygulaması çalışıyor mu kontrol et
-curl http://localhost:3000
+curl http://127.0.0.1:3000
 
 # PM2 durumunu kontrol et
 pm2 status
